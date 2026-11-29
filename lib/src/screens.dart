@@ -698,9 +698,14 @@ class _SubscriptionActions extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
     Navigator.pop(context);
     try {
-      await controller.cancel(item);
+      final calendarRemoved = await controller.cancel(item);
       if (hostContext.mounted) {
-        _message(hostContext, l10n.cancelledWithSaving(saving));
+        _message(
+          hostContext,
+          calendarRemoved
+              ? l10n.cancelledWithSaving(saving)
+              : l10n.calendarRemovalFailed,
+        );
       }
     } catch (_) {
       if (hostContext.mounted) _message(hostContext, controller.error!);
@@ -775,10 +780,12 @@ class _SubscriptionActions extends StatelessWidget {
                 onPressed: () async {
                   Navigator.pop(context);
                   final added = await controller.addSubscriptionToCalendar(item);
-                  if (context.mounted) {
+                  if (hostContext.mounted) {
                     _message(
-                      context,
-                      added ? l10n.calendarOpened : l10n.calendarUnsupported,
+                      hostContext,
+                      added
+                          ? l10n.calendarOpened
+                          : l10n.calendarReminderUnavailable,
                     );
                   }
                 },
@@ -1421,7 +1428,7 @@ class RemindersScreen extends StatelessWidget {
                             context,
                             added
                                 ? l10n.calendarOpened
-                                : l10n.calendarUnsupported,
+                                : l10n.calendarReminderUnavailable,
                           );
                         }
                       },
@@ -1868,13 +1875,20 @@ Future<void> showSubscriptionForm(
     showPremium(context);
     return;
   }
-  await showModalBottomSheet(
+  final calendarSaved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (_) =>
         _SubscriptionForm(controller: controller, existing: existing),
   );
+  if (calendarSaved != null && context.mounted) {
+    final l10n = _l10nOf(context);
+    _message(
+      context,
+      calendarSaved ? l10n.calendarOpened : l10n.calendarReminderUnavailable,
+    );
+  }
 }
 
 class _SubscriptionForm extends StatefulWidget {
@@ -2090,9 +2104,10 @@ class _SubscriptionFormState extends State<_SubscriptionForm> {
                               notes: notes.text.trim(),
                             );
                       try {
-                        await widget.controller.saveSubscription(draft);
+                        final calendarSaved =
+                            await widget.controller.saveSubscription(draft);
                         if (context.mounted) {
-                          Navigator.pop(context);
+                          Navigator.pop(context, calendarSaved);
                         }
                       } catch (_) {
                         if (context.mounted) {

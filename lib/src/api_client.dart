@@ -67,10 +67,14 @@ class ApiClient {
     } on ApiException catch (error) {
       if (error.status != 401) rethrow;
       await _refreshOnce(token);
+      final retryToken = accessToken;
+      if (retryToken == null) throw ApiException(401, l10n.errSessionExpired);
       try {
-        return await _raw(method, path, body: body, token: accessToken);
+        return await _raw(method, path, body: body, token: retryToken);
       } on ApiException catch (retry) {
-        if (retry.status == 401) await clearSession();
+        if (retry.status == 401 && accessToken == retryToken) {
+          await clearSession();
+        }
         rethrow;
       }
     }
@@ -88,8 +92,17 @@ class ApiClient {
     if (accessToken != expiredToken) return;
     final pendingRefresh = _refreshing;
     if (pendingRefresh != null) return pendingRefresh;
-    final completer = Completer<void>();
-    _refreshing = completer.future;
+
+    final attempt = _refreshSession(expiredToken);
+    _refreshing = attempt;
+    try {
+      await attempt;
+    } finally {
+      _refreshing = null;
+    }
+  }
+
+  Future<void> _refreshSession(String expiredToken) async {
     try {
       final refresh = refreshToken;
       if (refresh == null) throw ApiException(401, l10n.errSessionExpired);
@@ -98,14 +111,12 @@ class ApiClient {
         '/api/v1/auth/refresh',
         body: {'refreshToken': refresh},
       );
-      await _saveSession(body);
-      completer.complete();
-    } catch (error, stackTrace) {
-      await clearSession();
-      completer.completeError(error, stackTrace);
+      if (accessToken == expiredToken) await _saveSession(body);
+    } on ApiException catch (error) {
+      if (error.status == 401 && accessToken == expiredToken) {
+        await clearSession();
+      }
       rethrow;
-    } finally {
-      _refreshing = null;
     }
   }
 

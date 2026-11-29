@@ -461,8 +461,14 @@ abstract class AppLocalizations {
   /// No description provided for @calendarOpened.
   ///
   /// In en, this message translates to:
-  /// **'Calendar event opened.'**
+  /// **'Calendar reminder sent to your calendar.'**
   String get calendarOpened;
+
+  /// Displayed when the reminder could not be added to the calendar.
+  String get calendarReminderUnavailable;
+
+  /// Displayed when cancellation succeeds but calendar cleanup fails.
+  String get calendarRemovalFailed;
 
   /// No description provided for @calendarUnsupported.
   ///

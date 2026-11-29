@@ -8,6 +8,7 @@ import 'package:cravewallet/src/catalog.dart';
 import 'package:cravewallet/src/insights.dart';
 import 'package:cravewallet/src/models.dart';
 import 'package:cravewallet/src/screens.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -250,6 +251,14 @@ void main() {
 
     testWidgets('cancelling shows the estimated saving and its limits '
         '(US35) [$locale]', (tester) async {
+      const channel = MethodChannel('com.cravewallet.app/calendar');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final calendarCalls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calendarCalls.add(call);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       final server = Server();
       final controller = await server.controller(locale: locale);
       final l10n = controller.l10n;
@@ -272,6 +281,8 @@ void main() {
       await _tap(tester, find.text(l10n.cancelSubscription));
       await _tap(tester, find.text(l10n.confirmCancel));
       expect(server.calls, ['POST /api/v1/subscriptions/usd-1/cancel']);
+      expect(calendarCalls.single.method, 'remove');
+      expect(calendarCalls.single.arguments['subscriptionId'], 'usd-1');
       expect(find.text(l10n.cancelledWithSaving(saving)), findsOneWidget);
     });
   }
