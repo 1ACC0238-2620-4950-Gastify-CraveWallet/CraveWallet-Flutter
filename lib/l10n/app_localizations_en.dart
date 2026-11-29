@@ -201,7 +201,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addToCalendar => 'Add to calendar';
 
   @override
-  String get calendarOpened => 'Calendar event opened.';
+  String get calendarOpened => 'Calendar reminder sent to your calendar.';
+
+  @override
+  String get calendarReminderUnavailable =>
+      'Calendar reminder was not saved. Check calendar permissions in device settings, then try adding it from the subscription.';
+
+  @override
+  String get calendarRemovalFailed =>
+      'Subscription cancelled. Check your device calendar to remove the reminder manually.';
 
   @override
   String get calendarUnsupported =>

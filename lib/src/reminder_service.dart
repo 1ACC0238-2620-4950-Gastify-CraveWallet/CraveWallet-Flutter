@@ -1,5 +1,6 @@
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -26,6 +27,7 @@ class ReminderDeviceService {
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
 
+  static const _calendar = MethodChannel('com.cravewallet.app/calendar');
   static const _channelId = 'cravewallet_charges';
   static const _channelName = 'Subscription Charge Reminders';
   static const _channelDescription =
@@ -35,6 +37,54 @@ class ReminderDeviceService {
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
+
+  bool get managesCalendarEvents =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  Future<bool?> saveCalendarReminder({
+    required Subscription subscription,
+    required ReminderSettings settings,
+    required AppLocalizations l10n,
+    required bool requestPermission,
+    bool existingOnly = false,
+    double? usdToPen,
+  }) async {
+    final charge = subscription.nextCharge;
+    final due = DateTime(charge.year, charge.month, charge.day, settings.hour);
+    final start = due.subtract(const Duration(days: 1));
+    final amount = formatReminderCharge(subscription, usdToPen);
+    final date = '${charge.day.toString().padLeft(2, '0')}/'
+        '${charge.month.toString().padLeft(2, '0')}/${charge.year}';
+    try {
+      return await _calendar.invokeMethod<bool>('save', {
+        'subscriptionId': subscription.id,
+        'title': l10n.notificationChargeTitle(subscription.name),
+        'description': l10n.notificationChargeBody(amount, date),
+        'start': start.millisecondsSinceEpoch,
+        'end': start.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+        'requestPermission': requestPermission,
+        'existingOnly': existingOnly,
+      });
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  Future<bool> removeCalendarReminder(String subscriptionId) async {
+    if (!managesCalendarEvents) return true;
+    try {
+      return await _calendar.invokeMethod<bool>('remove', {
+            'subscriptionId': subscriptionId,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return true;
+    }
+  }
 
   Future<void> initialize() async {
     if (_initialized || !isSupported) return;

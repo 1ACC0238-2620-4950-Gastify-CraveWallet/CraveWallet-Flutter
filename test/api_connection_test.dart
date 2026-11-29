@@ -49,4 +49,59 @@ void main() {
       )),
     );
   });
+
+  test('a temporary refresh failure preserves the session for retry', () async {
+    SharedPreferences.setMockInitialValues({
+      'access_token': 'expired',
+      'refresh_token': 'valid-refresh',
+      'session_email': 'tb2@example.com',
+    });
+    var refreshAttempts = 0;
+    final client = ApiClient(client: MockClient((request) async {
+      if (request.url.path == '/api/v1/auth/refresh') {
+        refreshAttempts++;
+        if (refreshAttempts == 1) return http.Response('Unavailable', 503);
+        return http.Response(
+          '{"accessToken":"new-token","refreshToken":"new-refresh",'
+          '"user":{"email":"tb2@example.com"}}',
+          200,
+        );
+      }
+      return request.headers['Authorization'] == 'Bearer new-token'
+          ? http.Response('{}', 200)
+          : http.Response('{}', 401);
+    }));
+    await client.initialize();
+
+    await expectLater(
+      client.request('GET', '/api/v1/users/me'),
+      throwsA(isA<ApiException>().having((error) => error.status, 'status', 503)),
+    );
+    expect(client.accessToken, 'expired');
+    expect(client.refreshToken, 'valid-refresh');
+
+    await client.request('GET', '/api/v1/users/me');
+    expect(client.accessToken, 'new-token');
+    expect(client.refreshToken, 'new-refresh');
+    expect(refreshAttempts, 2);
+  });
+
+  test('a rejected refresh clears the expired session', () async {
+    SharedPreferences.setMockInitialValues({
+      'access_token': 'expired',
+      'refresh_token': 'revoked',
+      'session_email': 'tb2@example.com',
+    });
+    final client = ApiClient(
+      client: MockClient((_) async => http.Response('{}', 401)),
+    );
+    await client.initialize();
+
+    await expectLater(
+      client.request('GET', '/api/v1/users/me'),
+      throwsA(isA<ApiException>().having((error) => error.status, 'status', 401)),
+    );
+    expect(client.hasSession, isFalse);
+    expect(client.refreshToken, isNull);
+  });
 }

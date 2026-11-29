@@ -352,7 +352,8 @@ class AppController extends ChangeNotifier {
     premiumBusy = false;
   }
 
-  Future<void> saveSubscription(Subscription value) async {
+  Future<bool?> saveSubscription(Subscription value) async {
+    bool? calendarSaved;
     await _guard(() async {
       if (connected) {
         if (value.currency == Currency.eur ||
@@ -372,18 +373,37 @@ class AppController extends ChangeNotifier {
             'billingCycle': value.frequency.apiValue,
           });
         }
-        await api.request(
+        final saved = await api.request(
           existing ? 'PATCH' : 'POST',
           existing
               ? '/api/v1/subscriptions/${value.id}'
               : '/api/v1/subscriptions',
           body: body,
         );
+        final savedId = saved['id'];
+        if (savedId is String &&
+            reminderService.managesCalendarEvents &&
+            (reminders.calendarEnabled || existing)) {
+          final firstReminder =
+              !(api.prefs.getBool('rem_calendar_prompted') ?? false);
+          calendarSaved = await reminderService.saveCalendarReminder(
+            subscription: Subscription.fromApi(saved),
+            settings: reminders,
+            l10n: l10n,
+            requestPermission: !existing && firstReminder,
+            existingOnly: existing,
+            usdToPen: _connectedReminderRate,
+          );
+          if (!existing && firstReminder && calendarSaved != null) {
+            await api.prefs.setBool('rem_calendar_prompted', true);
+          }
+        }
         await _loadRemote();
       } else {
         _upsert(value);
       }
     });
+    return calendarSaved;
   }
 
   Subscription draft({
@@ -422,15 +442,19 @@ class AppController extends ChangeNotifier {
     });
   }
 
-  Future<void> cancel(Subscription item) async {
+  Future<bool> cancel(Subscription item) async {
+    var calendarRemoved = true;
     await _guard(() async {
       if (connected) {
         await api.request('POST', '/api/v1/subscriptions/${item.id}/cancel');
+        calendarRemoved = await reminderService.removeCalendarReminder(item.id);
         await _loadRemote();
       } else {
         _upsert(item.copyWith(cancelled: true));
+        calendarRemoved = await reminderService.removeCalendarReminder(item.id);
       }
     });
+    return calendarRemoved;
   }
 
   void toggleUnused(Subscription item) {
@@ -530,12 +554,23 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> addSubscriptionToCalendar(Subscription item) =>
-      reminderService.addSubscriptionToCalendar(
-        subscription: item,
-        settings: reminders,
-        l10n: l10n,
-      );
+  Future<bool> addSubscriptionToCalendar(Subscription item) async {
+    if (reminderService.managesCalendarEvents) {
+      return await reminderService.saveCalendarReminder(
+            subscription: item,
+            settings: reminders,
+            l10n: l10n,
+            requestPermission: true,
+            usdToPen: _connectedReminderRate,
+          ) ??
+          false;
+    }
+    return reminderService.addSubscriptionToCalendar(
+      subscription: item,
+      settings: reminders,
+      l10n: l10n,
+    );
+  }
 
   Future<void> _persistReminders() async {
     if (!_initialized) return;

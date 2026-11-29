@@ -201,7 +201,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addToCalendar => 'Añadir al calendario';
 
   @override
-  String get calendarOpened => 'Evento abierto en el calendario.';
+  String get calendarOpened => 'Recordatorio enviado al calendario.';
+
+  @override
+  String get calendarReminderUnavailable =>
+      'No se guardó el recordatorio. Revisa los permisos de calendario en los ajustes del dispositivo y vuelve a añadirlo desde la suscripción.';
+
+  @override
+  String get calendarRemovalFailed =>
+      'Suscripción cancelada. Revisa el calendario del dispositivo para eliminar el recordatorio manualmente.';
 
   @override
   String get calendarUnsupported =>
