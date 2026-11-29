@@ -189,6 +189,7 @@
     }
   },
   "budgetExceeded": "Superaste tu presupuesto.",
+  "budgetNearLimit": "Ya usaste al menos el 80 % de tu presupuesto mensual de delivery.",
   "monthlyBudgetPenLabel": "Presupuesto mensual en PEN",
   "enterValidBudget": "Escribe un presupuesto válido.",
   "saveBudget": "Guardar presupuesto",
