@@ -350,6 +350,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetExceeded => 'You exceeded your budget.';
 
   @override
+  String get budgetNearLimit =>
+      'You have used at least 80% of your monthly delivery budget.';
+
+  @override
   String get monthlyBudgetPenLabel => 'Monthly budget in PEN';
 
   @override

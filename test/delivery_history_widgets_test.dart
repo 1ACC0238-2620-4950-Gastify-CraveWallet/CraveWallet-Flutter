@@ -37,6 +37,7 @@ class Fixture {
   };
   int historyStatus = 200;
   int mutationStatus = 200;
+  num? spendingLimit = 100;
   Completer<http.Response>? historyPending;
   Completer<http.Response>? mutationPending;
 
@@ -77,11 +78,13 @@ class Fixture {
         return historyPending?.future ?? _json(history, historyStatus);
       }
       if (path == '/api/v1/delivery-expenses/summary') {
+        final total = (expense?['amount'] as num?) ?? 0;
+        final limit = spendingLimit;
         return _json({
-          'total': expense?['amount'] ?? 0,
-          'spendingLimit': 100,
-          'remaining': 100 - ((expense?['amount'] as num?) ?? 0),
-          'exceeded': false,
+          'total': total,
+          'spendingLimit': limit,
+          'remaining': limit == null ? null : limit - total,
+          'exceeded': limit != null && total > limit,
         });
       }
       if (path == '/api/v1/delivery-expenses') {
@@ -167,6 +170,31 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('en');
     await initializeDateFormatting('es');
+  });
+
+  testWidgets('delivery reports the 80% budget threshold and overspend',
+      (tester) async {
+    final fixture = Fixture();
+    final controller = await fixture.controller(locale: 'es');
+    final strings = controller.l10n;
+
+    fixture.expense!['amount'] = 79.99;
+    await _mount(tester, controller, const DeliveryScreen(key: ValueKey(1)));
+    expect(find.text(strings.budgetNearLimit), findsNothing);
+
+    fixture.expense!['amount'] = 80;
+    await _mount(tester, controller, const DeliveryScreen(key: ValueKey(2)));
+    expect(find.text(strings.budgetNearLimit), findsOneWidget);
+
+    fixture.expense!['amount'] = 100.01;
+    await _mount(tester, controller, const DeliveryScreen(key: ValueKey(3)));
+    expect(find.text(strings.budgetExceeded), findsOneWidget);
+    expect(find.text(strings.budgetNearLimit), findsNothing);
+
+    fixture.spendingLimit = null;
+    await _mount(tester, controller, const DeliveryScreen(key: ValueKey(4)));
+    expect(find.text(strings.budgetNearLimit), findsNothing);
+    expect(find.text(strings.budgetExceeded), findsNothing);
   });
 
   for (final locale in ['en', 'es']) {

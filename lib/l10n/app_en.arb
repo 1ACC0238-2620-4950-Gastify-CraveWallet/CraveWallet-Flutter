@@ -189,6 +189,7 @@
     }
   },
   "budgetExceeded": "You exceeded your budget.",
+  "budgetNearLimit": "You have used at least 80% of your monthly delivery budget.",
   "monthlyBudgetPenLabel": "Monthly budget in PEN",
   "enterValidBudget": "Enter a valid budget.",
   "saveBudget": "Save budget",

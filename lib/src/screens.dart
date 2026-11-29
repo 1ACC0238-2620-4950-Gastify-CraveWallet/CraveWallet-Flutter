@@ -1533,6 +1533,17 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   Widget build(BuildContext context) {
     final l10n = _l10nOf(context);
     final controller = ControllerScope.of(context);
+    final spent = (summary?['total'] as num?)?.toDouble() ?? 0.0;
+    final monthlyLimit = (summary?['spendingLimit'] as num?)?.toDouble();
+    final exceeded = summary?['exceeded'] == true;
+    final nearingLimit = monthlyLimit != null &&
+        monthlyLimit > 0 &&
+        (spent * 100).round() * 5 >= (monthlyLimit * 100).round() * 4;
+    final budgetNotice = exceeded
+        ? l10n.budgetExceeded
+        : nearingLimit
+            ? l10n.budgetNearLimit
+            : null;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.deliveryExpensesTitle)),
       body: ListView(
@@ -1596,10 +1607,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                   Text(l10n.spentThisMonth),
                   const SizedBox(height: 6),
                   Text(
-                    _formatMoney(
-                      (summary?['total'] as num?)?.toDouble() ?? 0,
-                      l10n.localeName,
-                    ),
+                    _formatMoney(spent, l10n.localeName),
                     style: Theme.of(context)
                         .textTheme
                         .headlineMedium
@@ -1614,10 +1622,19 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                         ),
                       ),
                     ),
-                  if (summary?['exceeded'] == true)
-                    Text(
-                      l10n.budgetExceeded,
-                      style: const TextStyle(color: CraveColors.error),
+                  if (budgetNotice != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          budgetNotice,
+                          style: TextStyle(
+                            color: exceeded ? Theme.of(context).colorScheme.error : null,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),

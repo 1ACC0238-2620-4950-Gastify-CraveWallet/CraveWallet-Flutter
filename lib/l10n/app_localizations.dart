@@ -716,6 +716,12 @@ abstract class AppLocalizations {
   /// **'You exceeded your budget.'**
   String get budgetExceeded;
 
+  /// No description provided for @budgetNearLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have used at least 80% of your monthly delivery budget.'**
+  String get budgetNearLimit;
+
   /// No description provided for @monthlyBudgetPenLabel.
   ///
   /// In en, this message translates to:
