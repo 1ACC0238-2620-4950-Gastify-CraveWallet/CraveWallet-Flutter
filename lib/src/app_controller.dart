@@ -23,6 +23,7 @@ class AppController extends ChangeNotifier {
   UserProfile profile = const UserProfile(name: 'My account', email: '');
   ReminderSettings reminders = const ReminderSettings();
   ExchangeRates rates = const ExchangeRates();
+  double? _reminderUsdToPen;
   List<Subscription> subscriptions = const [];
   double? serverMonthlyTotal;
 
@@ -40,6 +41,7 @@ class AppController extends ChangeNotifier {
       locale.languageCode == 'es' ? AppLocalizationsEs() : AppLocalizationsEn();
 
   bool get connected => accessMode == AccessMode.connected;
+  double? get _connectedReminderRate => connected ? _reminderUsdToPen : null;
   double get premiumPrice =>
       premiumStatus?.monthlyPrice ?? PremiumStatus.defaultMonthlyPrice;
 
@@ -86,6 +88,7 @@ class AppController extends ChangeNotifier {
         subscriptions: subscriptions,
         settings: reminders,
         l10n: l10n,
+        usdToPen: _connectedReminderRate,
       );
     }
     notifyListeners();
@@ -225,11 +228,13 @@ class AppController extends ChangeNotifier {
       }));
     }
     final quote = activeBody['exchangeRate'] as Map?;
+    _reminderUsdToPen = null;
     if (quote != null) {
       rates = ExchangeRates(
         usd: (quote['rate'] as num).toDouble(),
         updatedAt: DateTime.tryParse('${quote['updatedAt']}')?.toLocal(),
       );
+      if (rates.updatedAt != null) _reminderUsdToPen = rates.usd;
     }
     referenceCurrency = '${me['referenceCurrency'] ?? 'PEN'}';
     profile = UserProfile(
@@ -245,6 +250,7 @@ class AppController extends ChangeNotifier {
         subscriptions: subscriptions,
         settings: reminders,
         l10n: l10n,
+        usdToPen: _connectedReminderRate,
       );
     }
   }
@@ -518,6 +524,7 @@ class AppController extends ChangeNotifier {
       subscriptions: subscriptions,
       settings: reminders,
       l10n: l10n,
+      usdToPen: _connectedReminderRate,
     );
     notifyListeners();
     return true;
@@ -567,6 +574,7 @@ class AppController extends ChangeNotifier {
         subscriptions: subscriptions,
         settings: reminders,
         l10n: l10n,
+        usdToPen: _connectedReminderRate,
       );
     }
     notifyListeners();

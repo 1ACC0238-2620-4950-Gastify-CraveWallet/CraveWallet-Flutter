@@ -1,4 +1,5 @@
 import 'package:cravewallet/src/models.dart';
+import 'package:cravewallet/src/reminder_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -15,6 +16,9 @@ void main() {
       );
 
       expect(subscription.monthlyPen(const ExchangeRates(usd: 3.75)), 37.5);
+      expect(formatReminderCharge(subscription, 3.75), '≈ S/ 450.00');
+      expect(formatReminderCharge(subscription, null), r'$ 120.00');
+      expect(formatReminderCharge(subscription, 0), r'$ 120.00');
     });
 
     test('mapea una suscripción del contrato REST', () {
@@ -32,6 +36,7 @@ void main() {
       expect(subscription.category, SubscriptionCategory.musica);
       expect(subscription.currency, Currency.pen);
       expect(subscription.active, isTrue);
+      expect(formatReminderCharge(subscription, 3.75), 'S/ 20.90');
     });
   });
 }
