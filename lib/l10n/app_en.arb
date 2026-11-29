@@ -294,6 +294,7 @@
   "errRecordNotFound": "Record not found in your account.",
   "errPremiumUnavailable": "Premium is not available right now. Please try again.",
   "errExchangeRateUnavailable": "Exchange rate is not available.",
+  "errBackendUnavailable": "Could not reach CraveWallet. The server may be starting. Please try again in a moment.",
   "errOperationFailed": "Could not complete operation ({status}).",
   "@errOperationFailed": {
     "placeholders": {

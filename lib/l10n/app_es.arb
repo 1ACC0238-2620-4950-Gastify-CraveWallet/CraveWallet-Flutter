@@ -294,6 +294,7 @@
   "errRecordNotFound": "No se encontró el registro en tu cuenta.",
   "errPremiumUnavailable": "Premium no está disponible en este momento. Vuelve a intentarlo.",
   "errExchangeRateUnavailable": "El tipo de cambio no está disponible.",
+  "errBackendUnavailable": "No se pudo conectar con CraveWallet. Puede que el servidor esté iniciando. Vuelve a intentarlo en un momento.",
   "errOperationFailed": "No se pudo completar la operación ({status}).",
   "@errOperationFailed": {
     "placeholders": {

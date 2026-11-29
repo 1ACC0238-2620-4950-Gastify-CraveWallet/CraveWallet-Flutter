@@ -594,6 +594,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El tipo de cambio no está disponible.';
 
   @override
+  String get errBackendUnavailable =>
+      'No se pudo conectar con CraveWallet. Puede que el servidor esté iniciando. Vuelve a intentarlo en un momento.';
+
+  @override
   String errOperationFailed(int status) {
     return 'No se pudo completar la operación ($status).';
   }

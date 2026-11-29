@@ -590,6 +590,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errExchangeRateUnavailable => 'Exchange rate is not available.';
 
   @override
+  String get errBackendUnavailable =>
+      'Could not reach CraveWallet. The server may be starting. Please try again in a moment.';
+
+  @override
   String errOperationFailed(int status) {
     return 'Could not complete operation ($status).';
   }

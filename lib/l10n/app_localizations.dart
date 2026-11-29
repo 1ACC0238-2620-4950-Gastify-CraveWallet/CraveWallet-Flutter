@@ -1160,6 +1160,12 @@ abstract class AppLocalizations {
   /// **'Exchange rate is not available.'**
   String get errExchangeRateUnavailable;
 
+  /// No description provided for @errBackendUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach CraveWallet. The server may be starting. Please try again in a moment.'**
+  String get errBackendUnavailable;
+
   /// No description provided for @errOperationFailed.
   ///
   /// In en, this message translates to:

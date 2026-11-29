@@ -20,15 +20,22 @@ La versión web se publica mediante GitHub Actions en:
 <https://1acc0238-2620-4950-gastify-cravewallet.github.io/CraveWallet-Flutter/>
 
 El workflow compila con el `base-href` del repositorio y fija el API de Render
-mediante `API_BASE_URL` (`https://cravewallet-api-av2.onrender.com`). El backend admite únicamente el origen HTTPS exacto de
-GitHub Pages configurado en `FLUTTER_WEB_ORIGIN`.
+mediante `API_BASE_URL` (`https://cravewallet-api-av2.onrender.com`). Usa **Sign in** o
+**Iniciar sesión** para acceder a tus datos. El modo demostración usa datos locales.
+Si Render está iniciando, espera a que el [health del API](https://cravewallet-api-av2.onrender.com/actuator/health)
+devuelva `UP` y vuelve a intentar el acceso.
+
+El sitio estático histórico de Render conserva un bundle de AV2 que apunta a
+`cravewallet-api.onrender.com`. La URL de GitHub Pages indicada arriba es la
+publicación vigente de TB2. El backend autoriza el origen exacto de GitHub Pages
+mediante `FLUTTER_WEB_ORIGIN`.
 
 ## Alternativa: sitio estático en Render
 
-La versión web también está preparada como sitio estático de Render con `render.yaml`.
-También se puede configurar en el panel como **Static Site** desde la rama
-`feature/av2-premium-flutter`, con `bash scripts/build-render.sh` como comando
-de compilación y `build/web` como directorio de publicación.
+Para una publicación alternativa, `render.yaml` configura un **Static Site**
+desde `develop`, con `bash scripts/build-render.sh` como comando de compilación y
+`build/web` como directorio de publicación. Un servicio ya creado requiere aplicar
+esa configuración y compilar de nuevo para reemplazar el bundle anterior.
 
 Define `API_BASE_URL` con la URL HTTPS pública del backend. Una vez creado el
 sitio, configura `FLUTTER_WEB_ORIGIN` en el backend con el origen exacto que
