@@ -33,8 +33,7 @@ class ApiClient {
   AppLocalizations get l10n =>
       languageCode == 'es' ? AppLocalizationsEs() : AppLocalizationsEn();
 
-  String get baseUrl =>
-      (_prefs.getString('api_url') ?? defaultBaseUrl).replaceAll(RegExp(r'/$'), '');
+  String get baseUrl => defaultBaseUrl.replaceFirst(RegExp(r'/+$'), '');
   String? get accessToken => _prefs.getString('access_token');
   String? get refreshToken => _prefs.getString('refresh_token');
   String get email => _prefs.getString('session_email') ?? '';
@@ -135,9 +134,17 @@ class ApiClient {
     final request = http.Request(method, Uri.parse('$baseUrl$path'))
       ..headers.addAll(headers);
     if (body != null) request.body = jsonEncode(body);
-    final streamed =
-        await _client.send(request).timeout(const Duration(seconds: 180));
-    final response = await http.Response.fromStream(streamed);
+    final http.Response response;
+    try {
+      response = await _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 180));
+    } on TimeoutException {
+      throw ApiException(504, l10n.errBackendUnavailable);
+    } on http.ClientException {
+      throw ApiException(503, l10n.errBackendUnavailable);
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       Object? decoded;
       try {
@@ -153,10 +160,15 @@ class ApiClient {
               404 => l10n.errRecordNotFound,
               503 when path.startsWith('/api/v1/premium/') =>
                 l10n.errPremiumUnavailable,
-              503 => l10n.errExchangeRateUnavailable,
+              503 when path == '/api/v1/exchange-rate' =>
+                l10n.errExchangeRateUnavailable,
+              502 || 503 || 504 => l10n.errBackendUnavailable,
               _ => l10n.errOperationFailed(response.statusCode),
             };
       throw ApiException(response.statusCode, message);
+    }
+    if (response.headers['content-type']?.startsWith('text/html') == true) {
+      throw ApiException(503, l10n.errBackendUnavailable);
     }
     final decoded = response.body.trim().isEmpty
         ? <String, dynamic>{}
