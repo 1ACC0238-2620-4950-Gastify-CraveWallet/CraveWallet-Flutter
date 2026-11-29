@@ -7,6 +7,18 @@ import 'package:timezone/timezone.dart' as tz;
 import '../l10n/app_localizations.dart';
 import 'models.dart';
 
+/// Formats the full upcoming charge, which can differ from the monthly average.
+String formatReminderCharge(Subscription subscription, double? usdToPen) {
+  if (subscription.currency == Currency.usd &&
+      usdToPen != null &&
+      usdToPen.isFinite &&
+      usdToPen > 0) {
+    final estimate = subscription.amount * usdToPen;
+    return '≈ S/ ${estimate.toStringAsFixed(2)}';
+  }
+  return '${subscription.currency.symbol} ${subscription.amount.toStringAsFixed(2)}';
+}
+
 class ReminderDeviceService {
   ReminderDeviceService({FlutterLocalNotificationsPlugin? plugin})
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
@@ -80,6 +92,7 @@ class ReminderDeviceService {
     required List<Subscription> subscriptions,
     required ReminderSettings settings,
     required AppLocalizations l10n,
+    double? usdToPen,
   }) async {
     if (!isSupported) return 0;
     await initialize();
@@ -111,8 +124,7 @@ class ReminderDeviceService {
       }
       final tzDate = tz.TZDateTime.from(notifyAt, tz.local);
       final id = sub.id.hashCode & 0x7fffffff;
-      final formattedAmount =
-          '${sub.currency.symbol} ${sub.amount.toStringAsFixed(2)}';
+      final formattedAmount = formatReminderCharge(sub, usdToPen);
       final formattedDate =
           '${sub.nextCharge.day.toString().padLeft(2, '0')}/${sub.nextCharge.month.toString().padLeft(2, '0')}/${sub.nextCharge.year}';
       final title = l10n.notificationChargeTitle(sub.name);
