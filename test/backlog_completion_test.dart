@@ -32,6 +32,9 @@ class Server {
   final List<Map<String, dynamic>> bodies = [];
   final DateTime today = DateUtils.dateOnly(DateTime.now());
 
+  /// Analysis is a Premium screen; tests of its content need an active plan.
+  bool premium = false;
+
   late final List<Map<String, dynamic>> expenses = [
     {
       'id': 'this-week',
@@ -96,7 +99,14 @@ class Server {
         });
       }
       if (path == '/api/v1/premium/status') {
-        return _json({'premium': false, 'monthlyPrice': 9.99});
+        return premium
+            ? _json({
+                'premium': true,
+                'membershipStatus': 'ACTIVE',
+                'cancelAtPeriodEnd': false,
+                'monthlyPrice': 9.99,
+              })
+            : _json({'premium': false, 'monthlyPrice': 9.99});
       }
       if (path.endsWith('/exchange-rate-history')) {
         return _json({'cycles': []});
@@ -411,5 +421,73 @@ void main() {
     expect(server.calls, ['POST /api/v1/delivery-expenses']);
     expect(server.bodies.single['merchant'], 'Pardos Chicken');
     expect(tester.takeException(), isNull);
+  });
+
+  group('heuristic findings (TB2 section 4.3.3)', () {
+    testWidgets('lists show the soles estimate under a USD amount (5)', (
+      tester,
+    ) async {
+      final controller = await Server().controller();
+      await _mount(
+        tester,
+        controller,
+        const Scaffold(body: SubscriptionsScreen()),
+      );
+      expect(find.text(r'$ 10.00'), findsOneWidget);
+      expect(find.byKey(const ValueKey('approx-pen-usd-1')), findsOneWidget);
+      expect(
+        find.textContaining(controller.l10n.approxPen('S/ 37.50')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an incomplete form marks each missing field (4)', (
+      tester,
+    ) async {
+      final server = Server();
+      final controller = await server.controller();
+      final l10n = controller.l10n;
+      await _mount(
+        tester,
+        controller,
+        Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: FilledButton(
+                onPressed: () => showAddSubscription(context),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _tap(tester, find.text('open'));
+      await _tap(tester, find.text(l10n.saveSubscription));
+      expect(find.text(l10n.nameRequired), findsOneWidget);
+      expect(find.text(l10n.amountPositiveRequired), findsOneWidget);
+      expect(server.calls, isEmpty);
+      await tester.enterText(find.byKey(const Key('subscriptionName')), 'Notion');
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.nameRequired), findsNothing);
+      expect(find.text(l10n.amountPositiveRequired), findsOneWidget);
+    });
+
+    testWidgets('the heatmap has a legend and a tapped day lists its charges '
+        '(6)', (tester) async {
+      final controller = await (Server()..premium = true).controller();
+      final l10n = controller.l10n;
+      await _mount(
+        tester,
+        controller,
+        Scaffold(body: AnalysisScreen(onDismiss: () {})),
+      );
+      expect(find.text(l10n.heatmapTapHint), findsOneWidget);
+      final day = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 5));
+      await _tap(
+        tester,
+        find.byKey(ValueKey('heatmap-day-${day.month}-${day.day}')),
+      );
+      expect(find.textContaining('Cloud Storage'), findsOneWidget);
+    });
   });
 }
