@@ -228,7 +228,7 @@ void main() {
     await tester.tap(find.text('Terms and Conditions'));
     await tester.pumpAndSettle();
     expect(find.text('Terms & Conditions'), findsOneWidget);
-    expect(find.textContaining('[COMPLETAR: correo de contacto]'), findsOneWidget);
+    expect(find.textContaining('u202519273@upc.edu.pe'), findsOneWidget);
 
     await tester.tap(find.text('Accept Terms'));
     await tester.pumpAndSettle();
