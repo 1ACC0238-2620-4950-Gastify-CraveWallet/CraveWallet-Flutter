@@ -15,8 +15,11 @@ import 'theme.dart';
 AppLocalizations _l10nOf(BuildContext context) =>
     AppLocalizations.of(context) ?? AppLocalizationsEn();
 
+/// Amounts in soles use the Peruvian convention in both languages:
+/// symbol first and a decimal point ("S/ 1,234.56"). The es_PE pattern of
+/// intl produces "1234,56 S/", which mixed two styles on the same screen.
 String _formatMoney(double value, String locale) => NumberFormat.currency(
-      locale: locale == 'es' ? 'es_PE' : 'en_US',
+      locale: 'en_US',
       symbol: 'S/ ',
       decimalDigits: 2,
     ).format(value);

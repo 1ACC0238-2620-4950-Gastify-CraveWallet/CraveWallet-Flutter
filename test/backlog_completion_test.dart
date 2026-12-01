@@ -279,11 +279,8 @@ void main() {
       );
       await _tap(tester, find.text('Cloud Storage'));
       await _tap(tester, find.text(l10n.cancelSubscription));
-      final saving = NumberFormat.currency(
-        locale: locale == 'es' ? 'es_PE' : 'en_US',
-        symbol: 'S/ ',
-        decimalDigits: 2,
-      ).format(37.5);
+      // Peruvian format in both languages, never "37,50 S/".
+      const saving = 'S/ 37.50';
       expect(find.text(l10n.estimatedSaving(saving)), findsOneWidget);
       expect(find.text(l10n.savingDisclaimer), findsOneWidget);
       await _tap(tester, find.text(l10n.backButton));
