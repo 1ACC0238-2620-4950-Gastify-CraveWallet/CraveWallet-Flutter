@@ -15,7 +15,8 @@ String formatPremiumPrice(
   String locale = 'en',
 }) =>
     NumberFormat.currency(
-      locale: locale == 'es' ? 'es_PE' : 'en_US',
+      // Same Peruvian convention as the rest of the app ("S/ 9.99").
+      locale: 'en_US',
       symbol: currency == 'PEN' ? 'S/ ' : '$currency ',
       decimalDigits: 2,
     ).format(price);
@@ -44,7 +45,7 @@ String premiumPlanLabel(AppController controller, [AppLocalizations? l10n]) {
 
 String _formatDate(DateTime date, {String locale = 'en'}) {
   final limaDate = date.toUtc().subtract(const Duration(hours: 5));
-  return DateFormat.yMd(locale).format(limaDate);
+  return DateFormat.yMMMd(locale).format(limaDate);
 }
 
 void showPremium(BuildContext context) {
