@@ -464,10 +464,16 @@ abstract class AppLocalizations {
   /// **'Calendar reminder sent to your calendar.'**
   String get calendarOpened;
 
-  /// Displayed when the reminder could not be added to the calendar.
+  /// No description provided for @calendarReminderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar reminder was not saved. Check calendar permissions in device settings, then try adding it from the subscription.'**
   String get calendarReminderUnavailable;
 
-  /// Displayed when cancellation succeeds but calendar cleanup fails.
+  /// No description provided for @calendarRemovalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription cancelled. Check your device calendar to remove the reminder manually.'**
   String get calendarRemovalFailed;
 
   /// No description provided for @calendarUnsupported.
@@ -1423,6 +1429,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a frequent place or type a new one'**
   String get merchantCatalogHint;
+
+  /// No description provided for @approxPen.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {amount}'**
+  String approxPen(String amount);
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the service name.'**
+  String get nameRequired;
+
+  /// No description provided for @amountPositiveRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount greater than zero.'**
+  String get amountPositiveRequired;
+
+  /// No description provided for @heatmapTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a marked day to see its charges.'**
+  String get heatmapTapHint;
 }
 
 class _AppLocalizationsDelegate

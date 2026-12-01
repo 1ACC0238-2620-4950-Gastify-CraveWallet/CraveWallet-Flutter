@@ -421,5 +421,16 @@
     }
   },
   "weeklyTrendEmpty": "Log expenses in at least two different weeks to compare them.",
-  "merchantCatalogHint": "Pick a frequent place or type a new one"
+  "merchantCatalogHint": "Pick a frequent place or type a new one",
+  "approxPen": "≈ {amount}",
+  "@approxPen": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "nameRequired": "Enter the service name.",
+  "amountPositiveRequired": "Enter an amount greater than zero.",
+  "heatmapTapHint": "Tap a marked day to see its charges."
 }

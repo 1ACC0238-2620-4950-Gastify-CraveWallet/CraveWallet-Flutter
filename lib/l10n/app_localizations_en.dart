@@ -760,4 +760,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get merchantCatalogHint => 'Pick a frequent place or type a new one';
+
+  @override
+  String approxPen(String amount) {
+    return '≈ $amount';
+  }
+
+  @override
+  String get nameRequired => 'Enter the service name.';
+
+  @override
+  String get amountPositiveRequired => 'Enter an amount greater than zero.';
+
+  @override
+  String get heatmapTapHint => 'Tap a marked day to see its charges.';
 }

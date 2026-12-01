@@ -765,4 +765,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get merchantCatalogHint =>
       'Elige un comercio frecuente o escribe uno nuevo';
+
+  @override
+  String approxPen(String amount) {
+    return '≈ $amount';
+  }
+
+  @override
+  String get nameRequired => 'Ingresa el nombre del servicio.';
+
+  @override
+  String get amountPositiveRequired => 'Ingresa un monto mayor que cero.';
+
+  @override
+  String get heatmapTapHint => 'Toca un día marcado para ver sus cobros.';
 }

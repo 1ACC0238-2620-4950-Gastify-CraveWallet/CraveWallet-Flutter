@@ -345,5 +345,9 @@
   "weeklyTrendTitle": "Últimas cuatro semanas",
   "weekOf": "Semana del {date}",
   "weeklyTrendEmpty": "Registra gastos en al menos dos semanas distintas para compararlas.",
-  "merchantCatalogHint": "Elige un comercio frecuente o escribe uno nuevo"
+  "merchantCatalogHint": "Elige un comercio frecuente o escribe uno nuevo",
+  "approxPen": "≈ {amount}",
+  "nameRequired": "Ingresa el nombre del servicio.",
+  "amountPositiveRequired": "Ingresa un monto mayor que cero.",
+  "heatmapTapHint": "Toca un día marcado para ver sus cobros."
 }

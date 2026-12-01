@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -62,6 +64,10 @@ class AppController extends ChangeNotifier {
     final savedLocale = api.prefs.getString('app_locale');
     if (savedLocale == 'es' || savedLocale == 'en') {
       locale = Locale(savedLocale!);
+    } else if (PlatformDispatcher.instance.locale.languageCode == 'es') {
+      // Without a saved choice, follow a Spanish device instead of always
+      // opening in English (heuristic finding 10).
+      locale = const Locale('es');
     }
     reminders = ReminderSettings(
       calendarEnabled: api.prefs.getBool('rem_calendar') ?? true,

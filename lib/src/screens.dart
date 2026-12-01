@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -317,7 +318,7 @@ class _AppShellState extends State<AppShell> {
     final controller = ControllerScope.of(context);
     final titles = [
       l10n.navHome,
-      l10n.navSubscriptions,
+      l10n.navExpenses,
       l10n.navAnalysis,
       l10n.navProfile,
     ];
@@ -595,6 +596,13 @@ class SubscriptionTile extends StatelessWidget {
                 : days <= 7
                     ? CraveColors.warning
                     : CraveColors.success;
+    // Heuristic finding 5: foreign amounts also show their estimate in soles
+    // so the list can be compared with the monthly total.
+    final rate = ControllerScope.of(context).rates.rate(item.currency);
+    final penEstimate =
+        item.currency == Currency.pen || !rate.isFinite || rate <= 0
+            ? null
+            : l10n.approxPen(_formatMoney(item.amount * rate, l10n.localeName));
     final statusSuffix = item.cancelled
         ? ' · ${l10n.statusCancelled}'
         : item.unusedSince != null
@@ -611,8 +619,11 @@ class SubscriptionTile extends StatelessWidget {
           item.name,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
+        isThreeLine: penEstimate != null,
         subtitle: Text(
-          '${item.category.localizedLabel(l10n)} · ${_formatShortDate(item.nextCharge, l10n.localeName)} · ${item.frequency.localizedLabel(l10n)}$statusSuffix',
+          '${item.category.localizedLabel(l10n)} · ${_formatShortDate(item.nextCharge, l10n.localeName)} · ${item.frequency.localizedLabel(l10n)}$statusSuffix'
+          '${penEstimate == null ? '' : '\n$penEstimate'}',
+          key: penEstimate == null ? null : ValueKey('approx-pen-${item.id}'),
         ),
         trailing: Text(
           '${item.currency.symbol} ${item.amount.toStringAsFixed(2)}',
@@ -1087,10 +1098,10 @@ class _UpcomingChargesHeatmap extends StatelessWidget {
         today.day + index,
       ),
     );
-    final chargesByDate = <DateTime, int>{};
+    final chargesByDate = <DateTime, List<String>>{};
     for (final subscription in subscriptions) {
       final date = DateUtils.dateOnly(subscription.nextCharge);
-      chargesByDate.update(date, (count) => count + 1, ifAbsent: () => 1);
+      chargesByDate.putIfAbsent(date, () => []).add(subscription.name);
     }
     final colors = Theme.of(context).colorScheme;
     return Column(
@@ -1105,51 +1116,109 @@ class _UpcomingChargesHeatmap extends StatelessWidget {
           runSpacing: 6,
           children: [
             for (final date in dates)
-              _day(date, chargesByDate[date] ?? 0, colors, l10n),
+              _day(context, date, chargesByDate[date] ?? const [], colors, l10n),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // Heuristic finding 6: a legend and a mark that does not rely on colour.
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _legend(colors, 1, l10n.oneCharge),
+            _legend(colors, 2, l10n.multipleCharges(2)),
+            Text(
+              l10n.heatmapTapHint,
+              style: const TextStyle(fontSize: 12, color: CraveColors.muted),
+            ),
           ],
         ),
       ],
     );
   }
 
+  static Color _fill(ColorScheme colors, int count) => switch (count) {
+        0 => colors.surfaceContainerHighest,
+        1 => colors.primary.withValues(alpha: .35),
+        _ => colors.primary,
+      };
+
+  static Color _ink(ColorScheme colors, int count) => switch (count) {
+        0 => colors.onSurfaceVariant,
+        1 => colors.onSurface,
+        _ => colors.onPrimary,
+      };
+
+  Widget _cell(ColorScheme colors, int count, String text) => Container(
+        width: 30,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: _fill(colors, count),
+          borderRadius: BorderRadius.circular(6),
+          border: count == 0
+              ? null
+              : Border.all(color: colors.primary, width: 2),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              text,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: count == 0 ? FontWeight.w400 : FontWeight.w800,
+                color: _ink(colors, count),
+              ),
+            ),
+            if (count > 0)
+              Text(
+                '•' * (count > 2 ? 2 : count),
+                style: TextStyle(
+                  fontSize: 8,
+                  height: .8,
+                  color: _ink(colors, count),
+                ),
+              ),
+          ],
+        ),
+      );
+
+  Widget _legend(ColorScheme colors, int count, String label) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _cell(colors, count, ''),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 12)),
+        ],
+      );
+
   Widget _day(
+    BuildContext context,
     DateTime date,
-    int count,
+    List<String> names,
     ColorScheme colors,
     AppLocalizations l10n,
   ) {
+    final count = names.length;
     final chargeText =
         count == 1 ? l10n.oneCharge : l10n.multipleCharges(count);
-    final label =
-        '${DateFormat('d MMM', l10n.localeName).format(date)} · $chargeText';
+    final day = DateFormat('d MMM', l10n.localeName).format(date);
+    final label = count == 0
+        ? '$day · $chargeText'
+        : '$day · $chargeText: ${names.join(', ')}';
     return Tooltip(
       message: label,
       child: Semantics(
         label: label,
+        button: count > 0,
         excludeSemantics: true,
-        child: Container(
-          width: 30,
-          height: 30,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: switch (count) {
-              0 => colors.surfaceContainerHighest,
-              1 => colors.primaryContainer,
-              _ => colors.primary,
-            },
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            '${date.day}',
-            style: TextStyle(
-              fontSize: 12,
-              color: switch (count) {
-                0 => colors.onSurfaceVariant,
-                1 => colors.onPrimaryContainer,
-                _ => colors.onPrimary,
-              },
-            ),
-          ),
+        child: InkWell(
+          key: ValueKey('heatmap-day-${date.month}-${date.day}'),
+          borderRadius: BorderRadius.circular(6),
+          onTap: count == 0 ? null : () => _message(context, label),
+          child: _cell(colors, count, '${date.day}'),
         ),
       ),
     );
@@ -1260,12 +1329,14 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.cloud_outlined),
-                title: Text(l10n.serverLabel),
-                subtitle: Text(controller.api.baseUrl),
-              ),
-              const Divider(height: 1),
+              if (kDebugMode) ...[
+                ListTile(
+                  leading: const Icon(Icons.cloud_outlined),
+                  title: Text(l10n.serverLabel),
+                  subtitle: Text(controller.api.baseUrl),
+                ),
+                const Divider(height: 1),
+              ],
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: Text(l10n.aboutLabel),
@@ -1915,6 +1986,9 @@ class _SubscriptionFormState extends State<_SubscriptionForm> {
 
   bool get editing => widget.existing != null;
 
+  /// Set after a failed save so each missing field shows its own error.
+  bool showErrors = false;
+
   @override
   void dispose() {
     name.dispose();
@@ -1972,9 +2046,16 @@ class _SubscriptionFormState extends State<_SubscriptionForm> {
               const SizedBox(height: 10),
             ],
             TextField(
+              key: const Key('subscriptionName'),
               controller: name,
               enabled: !editing,
-              decoration: InputDecoration(labelText: l10n.nameLabel),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: l10n.nameLabel,
+                errorText: showErrors && name.text.trim().isEmpty
+                    ? l10n.nameRequired
+                    : null,
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -1982,8 +2063,14 @@ class _SubscriptionFormState extends State<_SubscriptionForm> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
+              key: const Key('subscriptionAmount'),
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: l10n.amountLabel),
+              decoration: InputDecoration(
+                labelText: l10n.amountLabel,
+                errorText: showErrors && (typed == null || typed <= 0)
+                    ? l10n.amountPositiveRequired
+                    : null,
+              ),
             ),
             if (currency != Currency.pen && typed != null && typed > 0)
               Padding(
@@ -2055,7 +2142,7 @@ class _SubscriptionFormState extends State<_SubscriptionForm> {
               ),
               title: Text(l10n.nextChargeLabel),
               subtitle: Text(
-                DateFormat.yMd(l10n.localeName).format(nextCharge),
+                DateFormat.yMMMd(l10n.localeName).format(nextCharge),
               ),
               trailing: const Icon(Icons.calendar_month),
               onTap: () async {
@@ -2085,7 +2172,8 @@ class _SubscriptionFormState extends State<_SubscriptionForm> {
                       if (name.text.trim().isEmpty ||
                           value == null ||
                           value <= 0) {
-                        return _message(context, l10n.invalidSubscriptionForm);
+                        setState(() => showErrors = true);
+                        return;
                       }
                       final draft = widget.existing == null
                           ? widget.controller.draft(
