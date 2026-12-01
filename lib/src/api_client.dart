@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,8 +17,36 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Keeps the session credentials out of shared_preferences.
+///
+/// Android stores them with EncryptedSharedPreferences (keys in the Android
+/// Keystore), iOS in the Keychain, and the web build encrypts them with
+/// WebCrypto before writing them to local storage.
+class SessionStore {
+  SessionStore([FlutterSecureStorage? storage])
+      : _storage = storage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+              iOptions: IOSOptions(
+                accessibility: KeychainAccessibility.first_unlock_this_device,
+              ),
+            );
+
+  final FlutterSecureStorage _storage;
+
+  Future<String?> read(String key) => _storage.read(key: key);
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
 class ApiClient {
-  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({http.Client? client, SessionStore? sessionStore})
+      : _client = client ?? http.Client(),
+        _sessionStore = sessionStore ?? SessionStore();
+
+  /// Session values. Builds before TB2 kept them in shared_preferences.
+  static const sessionKeys = ['access_token', 'refresh_token', 'session_email'];
 
   static const defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
@@ -25,6 +54,8 @@ class ApiClient {
   );
 
   final http.Client _client;
+  final SessionStore _sessionStore;
+  final Map<String, String> _session = {};
   late SharedPreferences _prefs;
   Future<void>? _refreshing;
 
@@ -34,12 +65,25 @@ class ApiClient {
       languageCode == 'es' ? AppLocalizationsEs() : AppLocalizationsEn();
 
   String get baseUrl => defaultBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-  String? get accessToken => _prefs.getString('access_token');
-  String? get refreshToken => _prefs.getString('refresh_token');
-  String get email => _prefs.getString('session_email') ?? '';
+  String? get accessToken => _session['access_token'];
+  String? get refreshToken => _session['refresh_token'];
+  String get email => _session['session_email'] ?? '';
   bool get hasSession => accessToken != null;
 
-  Future<void> initialize() async => _prefs = await SharedPreferences.getInstance();
+  Future<void> initialize() async {
+    _prefs = await SharedPreferences.getInstance();
+    _session.clear();
+    for (final key in sessionKeys) {
+      final legacy = _prefs.getString(key);
+      if (legacy != null) {
+        // Move a session saved by an earlier build and remove the plain copy.
+        await _sessionStore.write(key, legacy);
+        await _prefs.remove(key);
+      }
+      final value = await _sessionStore.read(key);
+      if (value != null) _session[key] = value;
+    }
+  }
 
   Future<Map<String, dynamic>> authenticate(
     String email,
@@ -122,15 +166,24 @@ class ApiClient {
 
   Future<void> _saveSession(Map<String, dynamic> body) async {
     final user = Map<String, dynamic>.from(body['user'] as Map);
-    await _prefs.setString('access_token', '${body['accessToken']}');
-    await _prefs.setString('refresh_token', '${body['refreshToken']}');
-    await _prefs.setString('session_email', '${user['email']}');
+    final values = {
+      'access_token': '${body['accessToken']}',
+      'refresh_token': '${body['refreshToken']}',
+      'session_email': '${user['email']}',
+    };
+    for (final entry in values.entries) {
+      await _sessionStore.write(entry.key, entry.value);
+    }
+    _session.addAll(values);
   }
 
+  /// Signing out, or a refresh the server rejects, removes every session value.
   Future<void> clearSession() async {
-    await _prefs.remove('access_token');
-    await _prefs.remove('refresh_token');
-    await _prefs.remove('session_email');
+    _session.clear();
+    for (final key in sessionKeys) {
+      await _sessionStore.delete(key);
+      await _prefs.remove(key);
+    }
   }
 
   Future<Map<String, dynamic>> _raw(
